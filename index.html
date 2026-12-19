@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>분수 냠냠 물고기 — 5학년 약분과 통분</title>
+  <style>
+    :root {
+      --bg-top: #0c4a6e;
+      --bg-mid: #0369a1;
+      --bg-bottom: #082f49;
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #0f172a;
+      --accent: #f59e0b;
+      --good: #10b981;
+      --bad: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-top), var(--bg-mid) 55%, var(--bg-bottom));
+      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      color: var(--text);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: clamp(16px, 2.2vw, 22px);
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(6px);
+    }
+
+    .mission-banner {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 251, 235, 0.96);
+      color: #78350f;
+      border: 3px solid #f59e0b;
+      border-radius: 20px;
+      padding: 8px 22px;
+      font-size: clamp(18px, 2.8vw, 28px);
+      font-weight: 900;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+      display: none;
+    }
+
+    .mission-banner.active {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .feedback {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      border-radius: 18px;
+      padding: 12px 22px;
+      font-size: clamp(16px, 2.3vw, 22px);
+      font-weight: 700;
+      text-align: center;
+      max-width: min(92vw, 820px);
+      z-index: 12;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .feedback.show {
+      opacity: 1;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 18, 34, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+      backdrop-filter: blur(5px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .panel {
+      width: min(94vw, 640px);
+      background: var(--card);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .panel h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4.5vw, 40px);
+      color: #0369a1;
+    }
+
+    .panel p {
+      margin: 8px 0 18px;
+      font-size: clamp(16px, 2.3vw, 20px);
+      line-height: 1.5;
+      color: #334155;
+    }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0 22px;
+    }
+
+    .diff-btn {
+      border: 3px solid transparent;
+      border-radius: 20px;
+      padding: 16px 10px;
+      font-size: clamp(18px, 2.6vw, 24px);
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .diff-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .diff-btn.easy { background: #dcfce7; color: #166534; border-color: #22c55e; }
+    .diff-btn.normal { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+    .diff-btn.hard { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+
+    .diff-sub {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .item-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .item-chip {
+      background: #f1f5f9;
+      border-radius: 999px;
+      padding: 6px 14px;
+    }
+
+    .primary-btn {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 18px;
+      padding: 14px 32px;
+      font-size: clamp(18px, 2.8vw, 24px);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 18px 0 24px;
+      font-size: 24px;
+      font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" tabindex="0"></canvas>
+
+  <div class="hud">
+    <div class="pill" id="hudHearts">❤️❤️❤️</div>
+    <div class="pill" id="hudScore">점수 0</div>
+    <div class="pill" id="hudStars">⭐ 0</div>
+    <div class="pill" id="hudMission">미션 0/10</div>
+    <div class="pill" id="hudBuffs"></div>
+  </div>
+
+  <div class="mission-banner" id="missionBanner">
+    <span>더 큰 분수를 먹어라!</span>
+    <span id="missionTimer">10s</span>
+  </div>
+
+  <div class="feedback" id="feedbackBox"></div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="panel">
+      <h1>🐟 분수 냠냠 물고기</h1>
+      <p>방향키·WASD 또는 화면 터치/드래그로 물고기를 움직여 먹이를 먹고, 뜰채를 피해 10개 미션을 완주해 봐!</p>
+      <div class="diff-grid">
+        <button class="diff-btn easy" data-diff="easy">쉬움<span class="diff-sub">선택 30초</span></button>
+        <button class="diff-btn normal" data-diff="normal">보통<span class="diff-sub">선택 20초</span></button>
+        <button class="diff-btn hard" data-diff="hard">어려움<span class="diff-sub">선택 10초</span></button>
+      </div>
+      <div class="item-legend">
+        <span class="item-chip">✨ ×2 황금 별: 10초 점수 2배</span>
+        <span class="item-chip">❄️ 얼음 눈꽃: 뜰채 3초 정지</span>
+        <span class="item-chip">💖 분홍 하트: 하트 +1</span>
+      </div>
+      <button class="primary-btn" id="startBtn">보통으로 시작하기</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endOverlay">
+    <div class="panel">
+      <h1 id="endTitle">미션 완료!</h1>
+      <p id="endMessage">정말 잘했어요!</p>
+      <div class="stats">
+        <div id="endScore">점수: 0</div>
+        <div id="endStars">별: 0개</div>
+      </div>
+      <button class="primary-btn" id="restartBtn">다시 하기</button>
+    </div>
+  </div>
+
+  <script>
+    const DIFF_CONFIG = {
+      easy: { label: "쉬움", time: 30, netSpeed: 58 },
+      normal: { label: "보통", time: 20, netSpeed: 76 },
+      hard: { label: "어려움", time: 10, netSpeed: 98 }
+    };
+
+    const MISSIONS = {
+      easy: [
+        { choices: [[1,2],[1,4]], ans: 0, reason: "1/2 = 2/4라서 1/4보다 커요." },
+        { choices: [[2,3],[1,6]], ans: 0, reason: "2/3 = 4/6라서 1/6보다 커요." },
+        { choices: [[1,5],[3,10]], ans: 1, reason: "1/5 = 2/10 < 3/10이에요." },
+        { choices: [[3,4],[3,8]], ans: 0, reason: "3/4 = 6/8라서 3/8보다 커요." },
+        { choices: [[2,5],[7,10]], ans: 1, reason: "2/5 = 4/10 < 7/10이에요." },
+        { choices: [[5,6],[1,3]], ans: 0, reason: "1/3 = 2/6 < 5/6이에요." },
+        { choices: [[3,10],[1,2]], ans: 1, reason: "1/2 = 5/10 > 3/10이에요." },
+        { choices: [[4,9],[2,3]], ans: 1, reason: "2/3 = 6/9 > 4/9이에요." },
+        { choices: [[5,12],[1,4]], ans: 0, reason: "1/4 = 3/12 < 5/12이에요." },
+        { choices: [[7,10],[3,5]], ans: 0, reason: "3/5 = 6/10 < 7/10이에요." }
+      ],
+      normal: [
+        { choices: [[1,2],[2,3]], ans: 1, reason: "1/2 = 3/6, 2/3 = 4/6이라 2/3가 더 커요." },
+        { choices: [[3,4],[2,5]], ans: 0, reason: "3/4 = 15/20, 2/5 = 8/20이라 3/4가 더 커요." },
+        { choices: [[3,5],[5,8]], ans: 1, reason: "3/5 = 24/40, 5/8 = 25/40이라 5/8이 더 커요." },
+        { choices: [[4,7],[3,5]], ans: 1, reason: "4/7 = 20/35, 3/5 = 21/35라 3/5가 더 커요." },
+        { choices: [[5,6],[4,5]], ans: 0, reason: "5/6 = 25/30, 4/5 = 24/30이라 5/6이 더 커요." },
+        { choices: [[2,3],[5,7]], ans: 1, reason: "2/3 = 14/21, 5/7 = 15/21이라 5/7이 더 커요." },
+        { choices: [[3,8],[5,12]], ans: 1, reason: "3/8 = 9/24, 5/12 = 10/24라 5/12가 더 커요." },
+        { choices: [[7,9],[3,4]], ans: 0, reason: "7/9 = 28/36, 3/4 = 27/36이라 7/9가 더 커요." },
+        { choices: [[5,8],[4,7]], ans: 0, reason: "5/8 = 35/56, 4/7 = 32/56이라 5/8이 더 커요." },
+        { choices: [[7,12],[3,5]], ans: 1, reason: "7/12 = 35/60, 3/5 = 36/60이라 3/5가 더 커요." }
+      ],
+      hard: [
+        { choices: [[1,2],[2,5],[3,7]], ans: 0, reason: "1/2(0.5)이 가장 커요." },
+        { choices: [[3,4],[5,7],[2,3]], ans: 0, reason: "3/4 = 63/84로 가장 커요." },
+        { choices: [[4,9],[3,7],[5,12]], ans: 0, reason: "4/9가 가장 커요." },
+        { choices: [[5,8],[7,11],[3,5]], ans: 1, reason: "7/11 ≈ 0.636으로 가장 커요." },
+        { choices: [[7,10],[8,11],[2,3]], ans: 1, reason: "8/11 ≈ 0.727로 가장 커요." },
+        { choices: [[5,6],[7,9],[11,14]], ans: 0, reason: "5/6 ≈ 0.833으로 가장 커요." },
+        { choices: [[4,7],[5,9],[8,15]], ans: 0, reason: "4/7 ≈ 0.571로 가장 커요." },
+        { choices: [[9,13],[7,10],[5,7]], ans: 1, reason: "5/7 ≈ 0.714로 가장 커요." },
+        { choices: [[6,11],[7,13],[5,9]], ans: 0, reason: "6/11 ≈ 0.545로 가장 커요." },
+        { choices: [[11,15],[8,11],[7,10]], ans: 1, reason: "8/11 ≈ 0.727로 가장 커요." }
+      ]
+    };
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    let selectedDiff = "normal";
+    let state = {
+      running: false,
+      score: 0,
+      stars: 0,
+      hearts: 3,
+      missionIndex: 0,
+      missionTimer: 0,
+      nextMissionIn: 7,
+      activeMission: null,
+      doubleScoreTimer: 0,
+      freezeNetTimer: 0,
+      netCooldown: 0,
+      itemSpawnTimer: 6,
+      fish: { x: 260, y: 300, radius: 26, targetX: null, targetY: null, angle: 0 },
+      net: { x: 80, y: 120, radius: 38 },
+      crumbs: [],
+      missionFoods: [],
+      items: [],
+      keys: {}
+    };
+
+    const hudHearts = document.getElementById("hudHearts");
+    const hudScore = document.getElementById("hudScore");
+    const hudStars = document.getElementById("hudStars");
+    const hudMission = document.getElementById("hudMission");
+    const hudBuffs = document.getElementById("hudBuffs");
+    const missionBanner = document.getElementById("missionBanner");
+    const missionTimerEl = document.getElementById("missionTimer");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const startOverlay = document.getElementById("startOverlay");
+    const endOverlay = document.getElementById("endOverlay");
+    const startBtn = document.getElementById("startBtn");
+
+    function showFeedback(text, color = "#fff") {
+      feedbackBox.textContent = text;
+      feedbackBox.style.color = color;
+      feedbackBox.classList.add("show");
+      clearTimeout(showFeedback._t);
+      showFeedback._t = setTimeout(() => feedbackBox.classList.remove("show"), 2600);
+    }
+
+    document.querySelectorAll(".diff-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedDiff = btn.dataset.diff;
+        startBtn.textContent = `${DIFF_CONFIG[selectedDiff].label}으로 시작하기`; }); });  function spawnCrumbs(count = 14) { while (state.crumbs.length < count) { state.crumbs.push({ x: 60 + Math.random() * (canvas.width - 120), y: 120 + Math.random() * (canvas.height - 180), r: 8 }); } }  function spawnItem() { const types = ["double", "freeze", "heart"]; const type = types[Math.floor(Math.random() * types.length)]; state.items.push({ type, x: 90 + Math.random() * (canvas.width - 180), y: 140 + Math.random() * (canvas.height - 220), r: 24 }); }  function startMission() { const list = MISSIONS[selectedDiff]; if (state.missionIndex >= list.length) { endGame(true); return; } const m = list[state.missionIndex]; state.activeMission = m; state.missionTimer = DIFF_CONFIG[selectedDiff].time; missionBanner.classList.add("active"); missionTimerEl.textContent = `${Math.ceil(state.missionTimer)}s`;
+
+      state.missionFoods = m.choices.map((frac, idx) => {
+        const angle = (idx / m.choices.length) * Math.PI * 2 + 0.4;
+        const cx = canvas.width * 0.5 + Math.cos(angle) * Math.min(canvas.width, canvas.height) * 0.25;
+        const cy = canvas.height * 0.55 + Math.sin(angle) * Math.min(canvas.width, canvas.height) * 0.18;
+        return {
+          idx,
+          num: frac[0],
+          den: frac[1],
+          x: Math.max(90, Math.min(canvas.width - 90, cx)),
+          y: Math.max(150, Math.min(canvas.height - 110, cy)),
+          r: 44
+        };
+      });
+    }
+
+    function resolveMission(chosenIdx) {
+      if (!state.activeMission) return;
+      const m = state.activeMission;
+      const mult = state.doubleScoreTimer > 0 ? 2 : 1;
+      if (chosenIdx === m.ans) {
+        const gain = 10 * mult;
+        state.score += gain;
+        state.stars += 1;
+        state.fish.radius = Math.min(54, state.fish.radius + 4);
+        showFeedback(`정답! +${gain}점 · ⭐ +1 (${m.reason})`, "#6ee7b7");
+      } else {
+        state.score = Math.max(0, state.score - 5);
+        state.fish.radius = Math.max(20, state.fish.radius - 3);
+        const ansFrac = m.choices[m.ans];
+        showFeedback(`아
